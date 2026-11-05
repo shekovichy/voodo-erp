@@ -1,0 +1,48 @@
+{
+  "name": "voodo",
+  "firebase": {
+    "apiKey": "AIzaSyCzDuaf-4hN0f9ZZYUXUywQ6Lbe_ZbBVVQ",
+    "authDomain": "nexus-2fec6.firebaseapp.com",
+    "projectId": "nexus-2fec6",
+    "storageBucket": "nexus-2fec6.firebasestorage.app",
+    "messagingSenderId": "923229931538",
+    "appId": "1:923229931538:web:b3e9dc00f383732e8230cb"
+  },
+  "prodHosts": [
+    "voodo-erp.vercel.app",
+    "shekovichy.github.io"
+  ],
+  "ownerEmail": "shekovichy@gmail.com",
+  "defaultSalespeople": [
+    "محمد",
+    "الاء"
+  ],
+  "baseBranches": [
+    "wh",
+    "b1",
+    "b2",
+    "b3",
+    "b4"
+  ],
+  "branchNames": {
+    "wh": "🏭 المخزن الرئيسي",
+    "b1": "الفرع الأول",
+    "b2": "الفرع الثاني",
+    "b3": "الفرع الثالث",
+    "b4": "الفرع الرابع"
+  },
+  "categories": [
+    "cookware",
+    "kitchenware",
+    "dining",
+    "SDA",
+    "textile"
+  ],
+  "families": [
+    "Ahram",
+    "Ahram Home",
+    "Import",
+    "Local"
+  ],
+  "sideProjectRules": true
+}

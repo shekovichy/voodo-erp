@@ -483,6 +483,7 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // @@BEGIN side-project: china-pricing  (build.py strips this block from customer rules)
     // ── CHINA PRICING CALCULATOR (سعّرلي / عبد الرازق في الصين) ─────
     // Unrelated side project sharing this Firebase project only because the
     // free tier allows a single project. Fully isolated collection name,
@@ -508,6 +509,8 @@ service cloud.firestore {
       allow read: if isOwner();
       allow update, delete: if false;
     }
+
+    // @@END side-project: china-pricing
 
     // ── Deny everything else ──────────────────────────────────────
     match /{document=**} {

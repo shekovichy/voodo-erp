@@ -60,6 +60,20 @@ git add -A && git commit -m "..." && git push
 ```
 GitHub Actions تنشر تلقائياً على https://shekovichy.github.io/voodo-erp/
 
+### 🏢 نسخة لكل عميل (للإيجار)
+كل عميل = **مشروع Firebase منفصل + مشروع Vercel منفصل**، والكود واحد. كل اللي بيختلف في `customers/<اسم>.json` (مشروع Firebase، الدومينات، إيميل المالك، الفروع، التصنيفات/العائلات، البائعين الافتراضيين) و`build.py` بيحقنه في `APP_CONFIG`.
+```
+python build.py                              # VOODO — زي ما كان بالظبط (index.html + chunk-*.js في الجذر)
+python build.py --customer acme              # → dist/acme/ (من customers/acme.json)
+python build.py --customer D:/x/acme.json    # أو من أي مسار
+```
+`dist/<اسم>/` فولدر كامل: التطبيق + `firestore.rules` متولّدة + `firebase.json` + `.firebaserc` مربوط بمشروع **العميل** (فمستحيل `firebase deploy` من جواه يلمس مشروع تاني). `dist/` متتجاهل في git.
+- **قبل أي بناء** `build.py` بيرفض الكونفيج لو فيه `REPLACE_ME`، أو `projectId` فاضي، أو إيميل مالك بحروف كبيرة، أو فروع من غير `b1`/`wh` — لأن الغلط الخطير هنا بناء بيشتغل وهو غلط (بيشتغل أوفلاين بصمت، أو يقفل المالك بره).
+- **القواعد**: `firestore.rules` هو المصدر الوحيد المتختبر. نسخة العميل بتختلف في حاجتين بس: إيميل المالك، وحذف كتلة `@@BEGIN/@@END side-project` (مجموعات `china_pricing_*` اللي تخص مشروعك الجانبي). اختبرها قبل النشر بمتغيّرات البيئة `RULES_FILE=<dist/x/firestore.rules>` و`NO_SIDE_PROJECT=1` (و`OWNER_EMAIL=..` لو الإيميل مختلف) مع `rules-test/run-tests.js` — اتجرّبت: 74 اختبار بيعدّوا على قواعد العميل، و79 على قواعد VOODO.
+- **أي إعداد جديد خاص بالعميل**: ضيفه في `validate_config()` في `build.py`، واقراه من `APP_CONFIG` — ممنوع تكتب اسم شركة/إيميل/مشروع/فروع/تصنيفات في أي مكان تاني في `src/`.
+- **مالك السيستم = إيميلك انت** في كل نسخة (صلاحيات المالك: الإعدادات، المستخدمين، الفروع، البائعين، اعتماد الجرد، المسح). العميل بيشتغل كـ `admin` بس — يعني **مش هيقدر** ينشئ مستخدمين/فروع/بائعين بنفسه، انت اللي بتعملهم له.
+- **إنشاء مشروع عميل جديد** (خطوات يدوية في Firebase Console): مشروع جديد ← Authentication/Email-Password ← Firestore (الـ region مش بيتغيّر بعد كده) ← Web app (خد الـ config) ← حساب المالك بإيميلك وتفعيله ← انسخ `customers/_template.json` لـ `customers/<اسم>.json` وعبّيه ← `build.py --customer` ← انشر القواعد من `dist/<اسم>/` بعد اختبارها ← مشروع Vercel بالدومين وأضف الدومين لـ `prodHosts`.
+
 ### تحميل كسول (Lazy chunks)
 7 صفحات مستقلة تماماً بتتبني كملفات `chunk-*.js` منفصلة بدل ما تتلزق جوه `index.html` — `showPage()` في `25-navigation.js` بيحمّلها ديناميكياً أول مرة المستخدم يدخل الصفحة (شوف `_loadChunk`/`_CHUNK_FILES` في `00-core.js`). القايمة الرسمية في `LAZY_CHUNKS` جوه `build.py`:
 
@@ -91,6 +105,7 @@ grep -oE '^function [a-zA-Z0-9_]+|^const [a-zA-Z0-9_]+ = ' src/js/الملف.js
 | الملف | المحتوى | السطور |
 |-------|---------|--------|
 | `src/template.html` | كل HTML + CSS | 3007 |
+| `src/js/00-app-config.js` | `APP_CONFIG` — كل اللي بيختلف من عميل للتاني (بيتملي من `customers/*.json` وقت البناء) | 13 |
 | `src/js/00-core.js` | DB، BRANCH_IDS، cache variables، `_loadChunk`، `addSale` | 635 |
 | `src/js/02-demo-cleanup.js` | تنظيف بيانات الديمو اللي تسربت للداتا الحقيقية (مرة واحدة) | 154 |
 | `src/js/03-sales-migration.js` | ترحيل `pos_sales` من مسطح لمعزول بالفرع (مرة واحدة) | 123 |

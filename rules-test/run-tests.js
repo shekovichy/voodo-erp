@@ -15,7 +15,10 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } =
   require('@firebase/rules-unit-testing');
 const { doc, setDoc, getDoc } = require('firebase/firestore');
 
-const OWNER_EMAIL = 'shekovichy@gmail.com';
+// A customer build may use a different owner / strip the side-project rules:
+//   RULES_FILE=<generated rules> OWNER_EMAIL=<their owner> NO_SIDE_PROJECT=1
+const OWNER_EMAIL = process.env.OWNER_EMAIL || 'shekovichy@gmail.com';
+const NO_SIDE_PROJECT = process.env.NO_SIDE_PROJECT === '1';
 const FUTURE = Date.now() + 3600e3;   // لسه صالح
 const PAST   = Date.now() - 3600e3;   // انتهت صلاحيته
 
@@ -53,7 +56,7 @@ async function main() {
   env = await initializeTestEnvironment({
     projectId: 'voodo-rules-test',
     firestore: {
-      rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8'),
+      rules: fs.readFileSync(process.env.RULES_FILE || path.join(__dirname, '..', 'firestore.rules'), 'utf8'),
       host: '127.0.0.1', port: 8080,
     },
   });
@@ -314,27 +317,37 @@ async function main() {
     assertFails(setDoc(doc(admin(), 'pos_audit/x1'), { a: 1 }).then(() =>
       setDoc(doc(admin(), 'pos_audit/x1'), { a: 2 }))));
 
-  console.log('\n\x1b[1mتعليقات الزوّار (Talk to us) — Ship To Sell / china_pricing_feedback\x1b[0m');
-  const visitor  = () => env.authenticatedContext('uid_visitor',  {}).firestore();
-  const visitor2 = () => env.authenticatedContext('uid_visitor2', {}).firestore();
-  await check('زائر (مسجل دخول مجهول) يقدر يبعت رسالة',
-    assertSucceeds(setDoc(doc(visitor(), 'china_pricing_feedback/f1'),
-      { message: 'فكرة حلوة', name: '', createdAt: Date.now() })));
-  await check('⭐ غير مسجل دخول خالص مايقدرش يبعت',
-    assertFails(setDoc(doc(anon(), 'china_pricing_feedback/f2'), { message: 'x', createdAt: Date.now() })));
-  await env.withSecurityRulesDisabled(async ctx => {
-    await setDoc(doc(ctx.firestore(), 'china_pricing_feedback/f3'), { message: 'رأي زائر تاني', createdAt: Date.now() });
-  });
-  await check('⭐ زائر مايقدرش يقرا رسالة زائر تاني',
-    assertFails(getDoc(doc(visitor2(), 'china_pricing_feedback/f3'))));
-  await check('⭐ ولا حتى رسالته هو بعد ما بعتها (create بس، مش read)',
-    assertFails(getDoc(doc(visitor(), 'china_pricing_feedback/f1'))));
-  await check('المالك بس يقدر يقرا الرسايل',
-    assertSucceeds(getDoc(doc(owner(), 'china_pricing_feedback/f3'))));
-  await check('⭐ حتى المالك مايعدلش رسالة بعد إرسالها (append-only)',
-    assertFails(setDoc(doc(owner(), 'china_pricing_feedback/f3'), { message: 'معدّلة' })));
-  await check('⭐ ولا يمسحها',
-    assertFails(require('firebase/firestore').deleteDoc(doc(owner(), 'china_pricing_feedback/f3'))));
+  if (NO_SIDE_PROJECT) {
+    console.log('\n\x1b[1mcustomer rules - side-project collections must be locked\x1b[0m');
+    const v = () => env.authenticatedContext('uid_visitor', {}).firestore();
+    await check('china_pricing_feedback locked for everyone',
+      assertFails(setDoc(doc(v(), 'china_pricing_feedback/f1'), { message: 'x', createdAt: Date.now() })));
+    await check('china_pricing_prices locked for everyone',
+      assertFails(setDoc(doc(owner(), 'china_pricing_prices/p1'), { a: 1 })));
+  } else {
+    console.log('\n\x1b[1mتعليقات الزوّار (Talk to us) — Ship To Sell / china_pricing_feedback\x1b[0m');
+    const visitor  = () => env.authenticatedContext('uid_visitor',  {}).firestore();
+    const visitor2 = () => env.authenticatedContext('uid_visitor2', {}).firestore();
+    await check('زائر (مسجل دخول مجهول) يقدر يبعت رسالة',
+      assertSucceeds(setDoc(doc(visitor(), 'china_pricing_feedback/f1'),
+        { message: 'فكرة حلوة', name: '', createdAt: Date.now() })));
+    await check('⭐ غير مسجل دخول خالص مايقدرش يبعت',
+      assertFails(setDoc(doc(anon(), 'china_pricing_feedback/f2'), { message: 'x', createdAt: Date.now() })));
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'china_pricing_feedback/f3'), { message: 'رأي زائر تاني', createdAt: Date.now() });
+    });
+    await check('⭐ زائر مايقدرش يقرا رسالة زائر تاني',
+      assertFails(getDoc(doc(visitor2(), 'china_pricing_feedback/f3'))));
+    await check('⭐ ولا حتى رسالته هو بعد ما بعتها (create بس، مش read)',
+      assertFails(getDoc(doc(visitor(), 'china_pricing_feedback/f1'))));
+    await check('المالك بس يقدر يقرا الرسايل',
+      assertSucceeds(getDoc(doc(owner(), 'china_pricing_feedback/f3'))));
+    await check('⭐ حتى المالك مايعدلش رسالة بعد إرسالها (append-only)',
+      assertFails(setDoc(doc(owner(), 'china_pricing_feedback/f3'), { message: 'معدّلة' })));
+    await check('⭐ ولا يمسحها',
+      assertFails(require('firebase/firestore').deleteDoc(doc(owner(), 'china_pricing_feedback/f3'))));
+  }
+
 
   console.log('\n' + '─'.repeat(52));
   if (fail) {

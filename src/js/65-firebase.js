@@ -12,25 +12,21 @@
 // projectId is empty). Testing on staging or a preview URL can no longer
 // touch real data, and no habit has to be remembered.
 //
-// ⚠️ ADD ANY NEW PRODUCTION HOSTNAME HERE — a custom domain that isn't on
-// this list would silently run local-only, and branch devices would keep
-// selling with their sales saved to the device instead of the cloud. The
-// status pill in the header says "🧪 تجريبي — بيانات محلية" whenever that
-// happens; if you ever see it on a real branch device, this list is wrong.
-const PROD_HOSTS = [
-  'voodo-erp.vercel.app',
-  'shekovichy.github.io'
-];
+// ⚠️ ADD ANY NEW PRODUCTION HOSTNAME to "prodHosts" in customers/<name>.json
+// and rebuild — a custom domain that isn't on that list would silently run
+// local-only, and branch devices would keep selling with their sales saved to
+// the device instead of the cloud. The status pill in the header says
+// "🧪 تجريبي — بيانات محلية" whenever that happens; if you ever see it on a
+// real branch device, that list is wrong.
+const PROD_HOSTS = APP_CONFIG.prodHosts;
 const IS_PROD = PROD_HOSTS.includes(location.hostname);
 
-const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyCzDuaf-4hN0f9ZZYUXUywQ6Lbe_ZbBVVQ",
-  authDomain:        "nexus-2fec6.firebaseapp.com",
-  projectId:         IS_PROD ? "nexus-2fec6" : "",
-  storageBucket:     "nexus-2fec6.firebasestorage.app",
-  messagingSenderId: "923229931538",
-  appId:             "1:923229931538:web:b3e9dc00f383732e8230cb"
-};
+// The Firebase project this build talks to comes from customers/<name>.json —
+// one project per customer, so one customer can never read or write another's
+// data. projectId stays blank off the production hosts (see above).
+const FIREBASE_CONFIG = Object.assign({}, APP_CONFIG.firebase, {
+  projectId: IS_PROD ? APP_CONFIG.firebase.projectId : ""
+});
 
 let _db            = null;
 let _fbReady       = false;
@@ -48,8 +44,9 @@ let _subscribeNewBranchInventory = () => {};
 // Firestore access at all.
 // ═══════════════════════════════════════════════════════════════
 // This exact account is always admin (mirrors isOwner() in the rules)
-// — it bootstraps the system before any roles exist.
-const OWNER_EMAIL = 'shekovichy@gmail.com';
+// — it bootstraps the system before any roles exist. build.py writes the same
+// address into the generated firestore.rules, so the two cannot disagree.
+const OWNER_EMAIL = APP_CONFIG.ownerEmail;
 // Staff log in with short usernames; Firebase Auth requires emails, so
 // usernames map to a synthetic internal domain (never receives mail).
 const AUTH_EMAIL_DOMAIN = 'voodo-pos.local';
@@ -347,11 +344,11 @@ function initFirebase() {
       .onSnapshot(snap => {
         if (snap.exists) {
           _settingsCache = snap.data();
-          if (!_settingsCache.salespeople) _settingsCache.salespeople = DB.g('salespeople', ['محمد','الاء']);
+          if (!_settingsCache.salespeople) _settingsCache.salespeople = DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice());
           if (!_settingsCache.sellerBranches) _settingsCache.sellerBranches = {};
         } else {
           const localThresh      = DB.g('threshold', 5);
-          const localSalespeople = DB.g('salespeople', ['محمد','الاء']);
+          const localSalespeople = DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice());
           _settingsCache = { threshold: localThresh, salespeople: localSalespeople };
           _db.collection('pos_data').doc('settings').set(_settingsCache);
         }

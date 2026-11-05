@@ -12,3 +12,6 @@ ui-debug.log
 functions/node_modules/
 functions/.env
 functions/.env.*
+
+# Per-customer build output (python build.py --customer NAME)
+dist/

@@ -1,0 +1,27 @@
+{
+  "name": "REPLACE_ME",
+  "firebase": {
+    "apiKey": "REPLACE_ME",
+    "authDomain": "REPLACE_ME",
+    "projectId": "REPLACE_ME",
+    "storageBucket": "REPLACE_ME",
+    "messagingSenderId": "REPLACE_ME",
+    "appId": "REPLACE_ME"
+  },
+  "prodHosts": [
+    "REPLACE_ME.example.com"
+  ],
+  "ownerEmail": "shekovichy@gmail.com",
+  "defaultSalespeople": [],
+  "baseBranches": [
+    "wh",
+    "b1"
+  ],
+  "branchNames": {
+    "wh": "Main store",
+    "b1": "Shop 1"
+  },
+  "categories": [],
+  "families": [],
+  "sideProjectRules": false
+}

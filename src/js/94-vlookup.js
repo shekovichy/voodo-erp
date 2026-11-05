@@ -124,8 +124,8 @@ function renderCategoryReport(fromDate, toDate) {
 // BULK CATEGORY / FAMILY UPDATER
 function openBulkCategoryModal() {
   var inv  = getInv();
-  var cats = ['','cookware','kitchenware','dining','SDA','textile'];
-  var fams = ['','Ahram','Ahram Home','Import','Local'];
+  var cats = [''].concat(APP_CONFIG.categories);
+  var fams = [''].concat(APP_CONFIG.families);
   var rows = '';
   inv.forEach(function(p,i) {
     var catOpts = cats.map(function(v){ return '<option value="'+v+'" '+(((p.category||'')===(v))?'selected':'')+'>'+( v||'— اختر الفئة —')+'</option>'; }).join('');

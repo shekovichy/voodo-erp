@@ -37,9 +37,9 @@ function _loadChunk(page, cb) {
 // requires a reload to take effect everywhere (Firestore listeners, cached
 // filter dropdowns, etc. are all set up once at startup, see CLAUDE.md-style
 // note in addNewBranch()), so there's no need for this to be reactive mid-session.
-const BASE_BRANCH_IDS = ['wh','b1','b2','b3','b4'];
+const BASE_BRANCH_IDS = APP_CONFIG.baseBranches;
 const BRANCH_IDS      = [...BASE_BRANCH_IDS, ...DB.g('extraBranchIds', [])];
-const BRANCH_DEFAULTS = { wh:'🏭 المخزن الرئيسي', b1:'الفرع الأول', b2:'الفرع الثاني', b3:'الفرع الثالث', b4:'الفرع الرابع' };
+const BRANCH_DEFAULTS = APP_CONFIG.branchNames;
 
 // الفروع الإضافية مصدرها الحقيقي هو pos_data/settings.branches المتزامن،
 // مش localStorage: confirmAddBranch() بتكتب الاسم في السحابة وقايمة الـ ids
@@ -64,7 +64,7 @@ let _salesCache         = [];                        // filled by Firebase liste
 // persisted it but nothing ever read it back at load time, so renamed/added
 // branch names silently reset to BRANCH_DEFAULTS on every fresh page load
 // until Firestore's settings listener happened to fire and repopulate it.
-let _settingsCache      = { threshold: DB.g('threshold', 5), salespeople: DB.g('salespeople', ['محمد','الاء']), branches: DB.g('pos_branches', null) || undefined, sellerBranches: DB.g('pos_seller_branches', {}) };
+let _settingsCache      = { threshold: DB.g('threshold', 5), salespeople: DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice()), branches: DB.g('pos_branches', null) || undefined, sellerBranches: DB.g('pos_seller_branches', {}) };
 let _transfersCache     = [];                        // inter-branch transfers
 let _suppliersCache     = [];                        // suppliers list
 let _purchaseCache      = [];                        // purchase orders
@@ -579,7 +579,7 @@ function setSessions(list) {
 
 // SETTINGS
 const getThreshold    = () => _settingsCache.threshold || 5;
-const getSalespeople  = () => _settingsCache.salespeople && _settingsCache.salespeople.length ? _settingsCache.salespeople : ['محمد','الاء'];
+const getSalespeople  = () => _settingsCache.salespeople && _settingsCache.salespeople.length ? _settingsCache.salespeople : APP_CONFIG.defaultSalespeople;
 // A salespeople-array entry is either a plain string name (legacy — every
 // seller added before base salaries existed) or {name, baseSalary}. Every
 // consumer across the app already re-implements `typeof sp==='string' ?

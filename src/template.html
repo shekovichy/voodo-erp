@@ -850,18 +850,11 @@
           <input class="search-input" id="whSearch" placeholder="🔍 بحث بالاسم أو الكود..." oninput="renderWarehousePage()" style="width:240px;" />
           <select id="whCatFilter" class="form-control" style="width:150px;" onchange="renderWarehousePage()">
             <option value="">🏷️ كل الفئات</option>
-            <option value="cookware">Cookware</option>
-            <option value="kitchenware">Kitchenware</option>
-            <option value="dining">Dining</option>
-            <option value="SDA">SDA</option>
-            <option value="textile">Textile</option>
+            <!-- BUILD:CATEGORY_OPTIONS -->
           </select>
           <select id="whFamFilter" class="form-control" style="width:150px;" onchange="renderWarehousePage()">
             <option value="">📦 كل المجموعات</option>
-            <option value="Ahram">Ahram</option>
-            <option value="Ahram Home">Ahram Home</option>
-            <option value="Import">Import</option>
-            <option value="Local">Local</option>
+            <!-- BUILD:FAMILY_OPTIONS -->
           </select>
           <button class="btn btn-outline btn-sm" onclick="openProductModal()" style="margin-right:auto;">➕ إضافة صنف</button>
         </div>
@@ -1825,21 +1818,14 @@
         <label>الفئة (Category)</label>
         <select class="form-control" id="pm-category">
           <option value="">— اختر الفئة —</option>
-          <option value="cookware">Cookware</option>
-          <option value="kitchenware">Kitchenware</option>
-          <option value="dining">Dining</option>
-          <option value="SDA">SDA</option>
-          <option value="textile">Textile</option>
+          <!-- BUILD:CATEGORY_OPTIONS -->
         </select>
       </div>
       <div class="form-group">
         <label>المجموعة (Family)</label>
         <select class="form-control" id="pm-family">
           <option value="">— اختر المجموعة —</option>
-          <option value="Ahram">Ahram</option>
-          <option value="Ahram Home">Ahram Home</option>
-          <option value="Import">Import</option>
-          <option value="Local">Local</option>
+          <!-- BUILD:FAMILY_OPTIONS -->
         </select>
       </div>
     </div>

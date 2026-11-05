@@ -2818,6 +2818,19 @@ body.warehouse-mode #cartFab {
 
     <script>
 // ══════════════════════════════════════════════
+// APP CONFIG — everything that differs from one customer's deployment to the
+// next. build.py fills the object below from customers/<name>.json; what is
+// written here is only how the file looks before a build and is never read at
+// runtime.
+//
+// This sorts before 00-core.js on purpose: everything else reads from it.
+// To add a per-customer setting: add it to validate_config() in build.py, then
+// read it from here. Never hardcode a company's name, email, Firebase project,
+// branch list or product taxonomy anywhere else in src/.
+// ══════════════════════════════════════════════
+const APP_CONFIG = {"firebase": {"apiKey": "AIzaSyCzDuaf-4hN0f9ZZYUXUywQ6Lbe_ZbBVVQ", "authDomain": "nexus-2fec6.firebaseapp.com", "projectId": "nexus-2fec6", "storageBucket": "nexus-2fec6.firebasestorage.app", "messagingSenderId": "923229931538", "appId": "1:923229931538:web:b3e9dc00f383732e8230cb"}, "prodHosts": ["voodo-erp.vercel.app", "shekovichy.github.io"], "ownerEmail": "shekovichy@gmail.com", "defaultSalespeople": ["محمد", "الاء"], "baseBranches": ["wh", "b1", "b2", "b3", "b4"], "branchNames": {"wh": "🏭 المخزن الرئيسي", "b1": "الفرع الأول", "b2": "الفرع الثاني", "b3": "الفرع الثالث", "b4": "الفرع الرابع"}, "categories": ["cookware", "kitchenware", "dining", "SDA", "textile"], "families": ["Ahram", "Ahram Home", "Import", "Local"]};
+
+// ══════════════════════════════════════════════
 // DATA
 // ══════════════════════════════════════════════
 const DB = {
@@ -2856,9 +2869,9 @@ function _loadChunk(page, cb) {
 // requires a reload to take effect everywhere (Firestore listeners, cached
 // filter dropdowns, etc. are all set up once at startup, see CLAUDE.md-style
 // note in addNewBranch()), so there's no need for this to be reactive mid-session.
-const BASE_BRANCH_IDS = ['wh','b1','b2','b3','b4'];
+const BASE_BRANCH_IDS = APP_CONFIG.baseBranches;
 const BRANCH_IDS      = [...BASE_BRANCH_IDS, ...DB.g('extraBranchIds', [])];
-const BRANCH_DEFAULTS = { wh:'🏭 المخزن الرئيسي', b1:'الفرع الأول', b2:'الفرع الثاني', b3:'الفرع الثالث', b4:'الفرع الرابع' };
+const BRANCH_DEFAULTS = APP_CONFIG.branchNames;
 
 // الفروع الإضافية مصدرها الحقيقي هو pos_data/settings.branches المتزامن،
 // مش localStorage: confirmAddBranch() بتكتب الاسم في السحابة وقايمة الـ ids
@@ -2883,7 +2896,7 @@ let _salesCache         = [];                        // filled by Firebase liste
 // persisted it but nothing ever read it back at load time, so renamed/added
 // branch names silently reset to BRANCH_DEFAULTS on every fresh page load
 // until Firestore's settings listener happened to fire and repopulate it.
-let _settingsCache      = { threshold: DB.g('threshold', 5), salespeople: DB.g('salespeople', ['محمد','الاء']), branches: DB.g('pos_branches', null) || undefined, sellerBranches: DB.g('pos_seller_branches', {}) };
+let _settingsCache      = { threshold: DB.g('threshold', 5), salespeople: DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice()), branches: DB.g('pos_branches', null) || undefined, sellerBranches: DB.g('pos_seller_branches', {}) };
 let _transfersCache     = [];                        // inter-branch transfers
 let _suppliersCache     = [];                        // suppliers list
 let _purchaseCache      = [];                        // purchase orders
@@ -3398,7 +3411,7 @@ function setSessions(list) {
 
 // SETTINGS
 const getThreshold    = () => _settingsCache.threshold || 5;
-const getSalespeople  = () => _settingsCache.salespeople && _settingsCache.salespeople.length ? _settingsCache.salespeople : ['محمد','الاء'];
+const getSalespeople  = () => _settingsCache.salespeople && _settingsCache.salespeople.length ? _settingsCache.salespeople : APP_CONFIG.defaultSalespeople;
 // A salespeople-array entry is either a plain string name (legacy — every
 // seller added before base salaries existed) or {name, baseSalary}. Every
 // consumer across the app already re-implements `typeof sp==='string' ?
@@ -8610,25 +8623,21 @@ function wipeBranchSales() {
 // projectId is empty). Testing on staging or a preview URL can no longer
 // touch real data, and no habit has to be remembered.
 //
-// ⚠️ ADD ANY NEW PRODUCTION HOSTNAME HERE — a custom domain that isn't on
-// this list would silently run local-only, and branch devices would keep
-// selling with their sales saved to the device instead of the cloud. The
-// status pill in the header says "🧪 تجريبي — بيانات محلية" whenever that
-// happens; if you ever see it on a real branch device, this list is wrong.
-const PROD_HOSTS = [
-  'voodo-erp.vercel.app',
-  'shekovichy.github.io'
-];
+// ⚠️ ADD ANY NEW PRODUCTION HOSTNAME to "prodHosts" in customers/<name>.json
+// and rebuild — a custom domain that isn't on that list would silently run
+// local-only, and branch devices would keep selling with their sales saved to
+// the device instead of the cloud. The status pill in the header says
+// "🧪 تجريبي — بيانات محلية" whenever that happens; if you ever see it on a
+// real branch device, that list is wrong.
+const PROD_HOSTS = APP_CONFIG.prodHosts;
 const IS_PROD = PROD_HOSTS.includes(location.hostname);
 
-const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyCzDuaf-4hN0f9ZZYUXUywQ6Lbe_ZbBVVQ",
-  authDomain:        "nexus-2fec6.firebaseapp.com",
-  projectId:         IS_PROD ? "nexus-2fec6" : "",
-  storageBucket:     "nexus-2fec6.firebasestorage.app",
-  messagingSenderId: "923229931538",
-  appId:             "1:923229931538:web:b3e9dc00f383732e8230cb"
-};
+// The Firebase project this build talks to comes from customers/<name>.json —
+// one project per customer, so one customer can never read or write another's
+// data. projectId stays blank off the production hosts (see above).
+const FIREBASE_CONFIG = Object.assign({}, APP_CONFIG.firebase, {
+  projectId: IS_PROD ? APP_CONFIG.firebase.projectId : ""
+});
 
 let _db            = null;
 let _fbReady       = false;
@@ -8646,8 +8655,9 @@ let _subscribeNewBranchInventory = () => {};
 // Firestore access at all.
 // ═══════════════════════════════════════════════════════════════
 // This exact account is always admin (mirrors isOwner() in the rules)
-// — it bootstraps the system before any roles exist.
-const OWNER_EMAIL = 'shekovichy@gmail.com';
+// — it bootstraps the system before any roles exist. build.py writes the same
+// address into the generated firestore.rules, so the two cannot disagree.
+const OWNER_EMAIL = APP_CONFIG.ownerEmail;
 // Staff log in with short usernames; Firebase Auth requires emails, so
 // usernames map to a synthetic internal domain (never receives mail).
 const AUTH_EMAIL_DOMAIN = 'voodo-pos.local';
@@ -8945,11 +8955,11 @@ function initFirebase() {
       .onSnapshot(snap => {
         if (snap.exists) {
           _settingsCache = snap.data();
-          if (!_settingsCache.salespeople) _settingsCache.salespeople = DB.g('salespeople', ['محمد','الاء']);
+          if (!_settingsCache.salespeople) _settingsCache.salespeople = DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice());
           if (!_settingsCache.sellerBranches) _settingsCache.sellerBranches = {};
         } else {
           const localThresh      = DB.g('threshold', 5);
-          const localSalespeople = DB.g('salespeople', ['محمد','الاء']);
+          const localSalespeople = DB.g('salespeople', APP_CONFIG.defaultSalespeople.slice());
           _settingsCache = { threshold: localThresh, salespeople: localSalespeople };
           _db.collection('pos_data').doc('settings').set(_settingsCache);
         }
@@ -12097,8 +12107,8 @@ function renderCategoryReport(fromDate, toDate) {
 // BULK CATEGORY / FAMILY UPDATER
 function openBulkCategoryModal() {
   var inv  = getInv();
-  var cats = ['','cookware','kitchenware','dining','SDA','textile'];
-  var fams = ['','Ahram','Ahram Home','Import','Local'];
+  var cats = [''].concat(APP_CONFIG.categories);
+  var fams = [''].concat(APP_CONFIG.families);
   var rows = '';
   inv.forEach(function(p,i) {
     var catOpts = cats.map(function(v){ return '<option value="'+v+'" '+(((p.category||'')===(v))?'selected':'')+'>'+( v||'— اختر الفئة —')+'</option>'; }).join('');
