@@ -6148,8 +6148,12 @@ function importExcel(e) {
       Object.keys(row).forEach(k => { norm[k.trim().toLowerCase()] = row[k]; });
       const g = (...keys) => { for (const k of keys) { const v = norm[k.toLowerCase()]; if (v !== undefined && v !== '') return v; } return ''; };
 
-      const code = String(g('code','كود','الكود')||'').trim();
-      const name = String(g('name','اسم','الاسم','product name','product','item','item name')||'').trim();
+      const code = String(g('code','sku','كود','الكود')||'').trim();
+      let   name = String(g('name','اسم','الاسم','product name','product','item','item name')||'').trim();
+      // عمود الوحدة (علبة 250 جرام...) بيتضم لاسم الصنف في خانة واحدة، عشان صنفين
+      // بنفس الاسم وحجمين مختلفين مايتلخبطوش في الكاشير والفاتورة والبحث.
+      const unit = String(g('unit','الوحدة','وحدة')||'').trim();
+      if (name && unit && !name.endsWith(unit)) name = name + ' — ' + unit;
       if (!code||!name) { errors.push(`سطر ${i+2}: كود أو اسم مفقود`); return; }
 
       const priceAfter = parseFloat(g('price after','price_after','priceafter','السعر بعد','سعر بعد','price','السعر')||0) || 0;
@@ -6159,7 +6163,7 @@ function importExcel(e) {
         cost:        parseFloat(g('cost','التكلفة','تكلفة','buy price','buying price','purchase price','سعر الشراء')||0)||0,
         priceBefore: parseFloat(g('price before','price_before','pricebefore','السعر قبل','سعر قبل','old price')||0)||0,
         priceAfter,
-        qty:      Math.max(0, parseInt(g('qty','quantity','الكمية','كمية','stock','مخزون')||0)||0),
+        qty:      Math.max(0, parseInt(g('qty','quantity','inventory','الكمية','كمية','stock','مخزون')||0)||0),
         category: String(g('category','الفئة','فئة','كاتيجورى','كاتيجوري','')||'').trim(),
         family:   String(g('family','المجموعة','مجموعة','فاميلى','فاميلي','')||'').trim()
       };
